@@ -11,9 +11,6 @@ import net.md_5.bungee.event.EventHandler;
 import net.md_5.bungee.api.event.PostLoginEvent;
 import net.md_5.bungee.api.event.PlayerDisconnectEvent;
 
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -28,12 +25,18 @@ public final class SulvaLinkBungee extends Plugin implements Listener {
     private String apiSecret;
     private int timeoutSeconds;
     private int statusInterval;
+    private String networkName;
     private volatile boolean stopping;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        reloadSettings();
+        try {
+            reloadSettings();
+        } catch (Exception e) {
+            getLogger().log(Level.SEVERE, "Configuration invalide; vérifie plugins/SulvaLink/config.yml", e);
+            return;
+        }
         getProxy().getPluginManager().registerListener(this, this);
         getProxy().getPluginManager().registerCommand(this, new AdminCommand());
         getProxy().getScheduler().schedule(this, new Runnable() {
@@ -46,7 +49,6 @@ public final class SulvaLinkBungee extends Plugin implements Listener {
     @Override
     public void onDisable() {
         stopping = true;
-        // L'envoi hors ligne est volontairement court pour ne pas bloquer l'arrêt du proxy.
         pushStatus(false);
         getLogger().info("SulvaLink Bungee désactivé.");
     }
@@ -68,7 +70,7 @@ public final class SulvaLinkBungee extends Plugin implements Listener {
         }
     }
 
-    private void reloadSettings() {
+    private void reloadSettings() throws Exception {
         net.md_5.bungee.config.Configuration cfg =
                 net.md_5.bungee.config.ConfigurationProvider.getProvider(net.md_5.bungee.config.YamlConfiguration.class)
                         .load(new java.io.File(getDataFolder(), "config.yml"));
@@ -76,6 +78,7 @@ public final class SulvaLinkBungee extends Plugin implements Listener {
         apiSecret = cfg.getString("api.secret", "");
         timeoutSeconds = Math.max(2, Math.min(15, cfg.getInt("api.timeout-seconds", 5)));
         statusInterval = Math.max(10, cfg.getInt("push.status-every-seconds", 30));
+        networkName = cfg.getString("network.name", "Sulvania");
     }
 
     private void pushStatus(final boolean online) {
@@ -99,9 +102,7 @@ public final class SulvaLinkBungee extends Plugin implements Listener {
                     out.flush();
                     out.close();
                     int code = connection.getResponseCode();
-                    if (code < 200 || code >= 300) {
-                        getLogger().warning("API /api/status a répondu HTTP " + code + ".");
-                    }
+                    if (code < 200 || code >= 300) getLogger().warning("API /api/status a répondu HTTP " + code + ".");
                 } catch (Exception e) {
                     if (!stopping) getLogger().log(Level.WARNING, "Échec de synchronisation du statut réseau.", e);
                 } finally {
@@ -113,9 +114,7 @@ public final class SulvaLinkBungee extends Plugin implements Listener {
 
     private String createStatusJson(boolean online) {
         List<String> names = new ArrayList<String>();
-        if (online) {
-            for (ProxiedPlayer player : getProxy().getPlayers()) names.add(json(player.getName()));
-        }
+        if (online) for (ProxiedPlayer player : getProxy().getPlayers()) names.add(json(player.getName()));
         StringBuilder list = new StringBuilder("[");
         for (int i = 0; i < names.size(); i++) {
             if (i > 0) list.append(',');
@@ -124,21 +123,9 @@ public final class SulvaLinkBungee extends Plugin implements Listener {
         list.append(']');
         int count = online ? getProxy().getOnlineCount() : 0;
         int max = getProxy().getConfig().getPlayerLimit();
-        String version = json(getProxy().getVersion());
         return "{\"online\":" + online + ",\"players\":" + count + ",\"max\":" + max
-                + ",\"version\":\"" + version + "\",\"list\":" + list.toString()
-                + ",\"network\":\"" + json(getNetworkName()) + "\"}";
-    }
-
-    private String getNetworkName() {
-        try {
-            net.md_5.bungee.config.Configuration cfg =
-                    net.md_5.bungee.config.ConfigurationProvider.getProvider(net.md_5.bungee.config.YamlConfiguration.class)
-                            .load(new java.io.File(getDataFolder(), "config.yml"));
-            return cfg.getString("network.name", "Sulvania");
-        } catch (Exception ignored) {
-            return "Sulvania";
-        }
+                + ",\"version\":\"" + json(getProxy().getVersion()) + "\",\"list\":" + list
+                + ",\"network\":\"" + json(networkName) + "\"}";
     }
 
     private static String json(String value) {
