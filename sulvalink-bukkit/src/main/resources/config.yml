@@ -1,0 +1,47 @@
+api:
+  url: "http://127.0.0.1:3000"
+  secret: "CHANGE_MOI"
+  timeout-seconds: 8
+status:
+  enabled: false
+push:
+  profile-every-seconds: 300
+  profile-on-join: true
+discord-invite: "https://discord.gg/CHANGE_MOI"
+rp-ranks:
+  sulvanien: "Sulvanien"
+  royal: "Royal"
+  seigneur: "Seigneur"
+  duc: "Duc"
+  comte: "Comte"
+  baron: "Baron"
+  noble: "Noble"
+  chevalier: "Chevalier"
+  bourgeois: "Bourgeois"
+  marchand: "Marchand"
+  artisan: "Artisan"
+  citoyen: "Citoyen"
+community-ranks:
+  legende: "Légende"
+  vipplus: "VIP+"
+  vip: "VIP"
+  partenaire: "Partenaire"
+  veteran: "Vétéran"
+  beta: "Bêta-Testeur"
+placeholders:
+  coins: "%vault_eco_balance%"
+  sulvacoins: ""
+  tags: ""
+  jobs: ""
+events:
+  boss-kill:
+    enabled: true
+    entities: [ENDER_DRAGON, WITHER, WARDEN, ELDER_GUARDIAN]
+messages:
+  prefix: "&5Sulvania &8» &7"
+  link-usage: "&7Utilisation : &f/lier CODE"
+  link-success: "&aTon compte est lié à Discord !"
+  link-invalid: "&cCode invalide ou expiré."
+  api-down: "&cLe bot Discord est injoignable."
+  unlinked: "&cTon compte n'est pas lié. Utilise /lier sur Discord."
+  no-permission: "&cTu n'as pas la permission."
