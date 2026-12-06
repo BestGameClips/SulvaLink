@@ -1,0 +1,11 @@
+api:
+  url: "http://127.0.0.1:3000"
+  secret: "CHANGE_MOI"
+  timeout-seconds: 8
+status:
+  every-seconds: 30
+  max-players: 100
+  version: "26.2"
+messages:
+  prefix: "&5Sulvania &8» &7"
+  no-permission: "&cTu n'as pas la permission."
