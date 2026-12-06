@@ -25,13 +25,25 @@ jobs:
         run: |
           for attempt in 1 2 3 4 5; do
             if mvn -B -ntp -f bungee/pom.xml package; then
-              exit 0
+              break
             fi
             if [ "$attempt" -eq 5 ]; then
               exit 1
             fi
             sleep $((attempt * 10))
           done
+      - name: Verify that the artifact is a BungeeCord plugin
+        shell: bash
+        run: |
+          JAR="bungee/target/SulvaLink-Bungee.jar"
+          test -f "$JAR"
+          jar tf "$JAR" | grep -qx "bungee.yml"
+          jar tf "$JAR" | grep -qx "net/sulvania/link/bungee/SulvaLinkBungee.class"
+          if jar tf "$JAR" | grep -Eq '(^plugin.yml$|org/bukkit/plugin/java/JavaPlugin.class)'; then
+            echo "ERROR: Bukkit/Paper content detected in the Bungee artifact."
+            exit 1
+          fi
+          echo "Verified: BungeeCord descriptor and main class present; no Bukkit descriptor/classes."
       - uses: actions/upload-artifact@v4
         with:
           name: SulvaLink-Bungee
