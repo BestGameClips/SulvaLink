@@ -1,0 +1,11 @@
+api:
+  url: "http://127.0.0.1:3000"
+  secret: "CHANGE_MOI"
+  timeout-seconds: 5
+
+push:
+  status-every-seconds: 30
+
+network:
+  # Nom affiché côté API Discord
+  name: "Sulvania"
