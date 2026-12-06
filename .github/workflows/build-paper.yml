@@ -16,8 +16,22 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Build Paper plugin
-        run: mvn -B clean package
+      - name: Build Paper plugin (retry transient Maven errors)
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4 5; do
+            echo "Maven build attempt ${attempt}/5"
+            if mvn -B -ntp -Dmaven.wagon.http.retryHandler.count=5 package; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "Maven build failed after 5 attempts."
+              exit 1
+            fi
+            delay=$((attempt * 15))
+            echo "Build failed; waiting ${delay}s before retry..."
+            sleep "$delay"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: SulvaLink-Paper
