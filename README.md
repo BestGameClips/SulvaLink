@@ -1,53 +1,58 @@
-# SulvaLink — plugin Paper pour le bot Discord Sulvania
+# SulvaLink — réseau Minecraft + bot Discord
 
-## Ce qu'il fait
-| En jeu | Effet |
-|---|---|
-| `/lier CODE` ou `/discord lier CODE` | Lie le compte MC au Discord (le code vient de `/lier` sur Discord) |
-| `/soutien` | Points de soutien, prochain palier, récompenses (données du bot) |
-| `/discord` | Aide + lien d'invitation |
-| `/sulvalink test` | Vérifie la connexion avec le bot |
-| `/sulvalink reload` / `push` | Recharge la config / force l'envoi |
-| `/sulvalink vote <pseudo> [service]` | À appeler depuis ton plugin de vote : +points de soutien |
+SulvaLink est séparé en deux modules pour un réseau derrière BungeeCord :
 
-Automatique : statut du serveur envoyé toutes les 30 s (et « hors ligne » à l'arrêt), profil des joueurs
-(grade, argent, temps de jeu) toutes les 5 min + à la connexion, annonce Discord quand un boss est tué.
+- **BungeeCord** : source de vérité pour le statut global du réseau (joueurs connectés sur tous les serveurs, liste des joueurs, capacité et version du proxy).
+- **Paper** : fonctionnalités en jeu sur chaque serveur backend (liaison Discord, soutien, votes, grades, placeholders et événements de boss).
 
-## 1. Compiler (une seule fois)
-- **Avec GitHub** : pousse ce dossier dans un dépôt, onglet *Actions* > *Build SulvaLink* > télécharge l'artefact `SulvaLink.jar`.
-- **En local** : JDK 21 + Maven, puis `mvn package` → `target/SulvaLink.jar`.
-- Version de l'API : propriété `paper.version` dans `pom.xml` (1.21.11 par défaut). Pour une version 26.x,
-  mets la version indiquée sur docs.papermc.io.
+Les deux modules doivent utiliser la même URL d'API et exactement la même clé secrète que `API_SECRET` du bot Discord.
 
-## 2. Installer
-1. Copie le jar dans `plugins/` du serveur, démarre une fois, puis arrête.
-2. Ouvre `plugins/SulvaLink/config.yml` : **`api.secret`** et **`api.url`** (voir ci-dessous).
-3. Redémarre, puis tape `/sulvalink test` : tu dois voir « ✔ Le bot répond ».
+## Compilation
 
-## 3. Les réglages à mettre
-Génère une clé secrète (n'importe quelle longue chaîne) :
-```
-node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
-```
+### Plugin BungeeCord
+- JDK 17 ou supérieur et Maven.
+- Depuis la racine du dépôt : `mvn -B -f bungee/pom.xml package`.
+- JAR : `bungee/target/SulvaLink-Bungee.jar`.
+- GitHub Actions : workflow **Build SulvaLink Bungee**, artefact **SulvaLink-Bungee**.
 
-**`.env` du bot**
-```
-MC_IP=play.sulvania.net
-MC_VERSIONS=26.2 / 1.21.11
-API_SECRET=la_cle_generee
-API_PORT=3000
-```
-**`config.yml` du plugin**
-```
+### Plugin Paper
+Le module Paper reste dans le projet Maven racine. Consulte son workflow et son POM pour la version Paper ciblée.
+
+## Installation du réseau
+
+1. Installer `SulvaLink-Bungee.jar` dans le dossier `plugins/` du proxy BungeeCord.
+2. Démarrer le proxy une fois pour générer `plugins/SulvaLink/config.yml`, puis l'arrêter.
+3. Configurer `api.url` et `api.secret` dans ce fichier.
+4. Installer le JAR Paper sur chaque backend Paper et configurer la même API et la même clé.
+5. Redémarrer le proxy et les serveurs backend.
+6. Sur le proxy, exécuter `/sulvalink test`. La commande effectue un vrai POST vers `/api/status` et affiche le code HTTP.
+
+Exemple de configuration Bungee :
+
+```yaml
 api:
-  url: "http://127.0.0.1:3000"     # même machine. Sinon http://IP_DU_BOT:3000
-  secret: "la_cle_generee"         # IDENTIQUE à API_SECRET
-```
-Si le bot est sur une autre machine : ouvre le port `API_PORT` (TCP) uniquement pour l'IP du serveur Minecraft.
-L'API est en HTTP simple : ne l'expose pas à tout Internet.
+  url: "http://127.0.0.1:3000"
+  secret: "REMPLACER_PAR_LA_CLE_API_SECRET_DU_BOT"
+  timeout-seconds: 5
 
-## 4. Pour que les grades se synchronisent
-- Crée dans LuckPerms des groupes dont les noms correspondent à `rp-ranks` / `community-ranks` (ex : `chevalier`, `vip`, `vipplus`, `legende`).
-- Les rôles Discord doivent avoir le même nom affiché (Chevalier, VIP, VIP+, Légende…). `/admin` > « Créer les rôles manquants » les crée.
-- Argent / tags / métiers : PlaceholderAPI (+ Vault pour `%vault_eco_balance%`), placeholders à renseigner dans `config.yml`.
-- Votes : dans ton plugin de vote, ajoute la commande de récompense `sulvalink vote %player% %service%` (console).
+push:
+  status-every-seconds: 30
+
+network:
+  name: "Sulvania"
+```
+
+**Docker :** si le bot/API tourne dans un autre conteneur, `127.0.0.1` désigne le conteneur du proxy, pas celui du bot. Utilise le nom DNS du service Docker et le port réellement exposé sur le réseau interne.
+
+## Compatibilité des versions Minecraft
+
+Le module BungeeCord compile contre l'API du proxy et ne dépend pas de l'API Bukkit/Paper. La compatibilité des clients 1.8.8 et des versions plus récentes dépend toutefois de la version de BungeeCord utilisée et de sa configuration de protocoles (par exemple ViaVersion/ViaBackwards si nécessaire). Ce JAR ne rend pas à lui seul un proxy récent compatible avec toutes les anciennes versions.
+
+## Commandes proxy
+
+- `/sulvalink test` : effectue une requête réelle à l'API et affiche le résultat HTTP.
+- `/sulvalink push` : force la synchronisation du statut.
+- `/sulvalink reload` : recharge la configuration.
+- Alias : `/sl`.
+
+Permission : `sulvalink.admin` (opérateur/permission Bungee).
