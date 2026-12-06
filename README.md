@@ -35,3 +35,5 @@ Depuis un conteneur Minecraft, `127.0.0.1` désigne ce conteneur, pas celui du b
 
 ## Limites à valider
 Les grades conservent la détection historique `group.<nom>`; une intégration LuckPerms API native devra être ajoutée si les permissions de groupe ne sont pas présentes. Les payloads reprennent le contrat supposé de la version 1.0 : il faut vérifier les routes/champs côté bot avant production.
+
+> Build CI: l'exclusion de l'ancien artefact bungeecord-chat a été ajoutée au module Bukkit pour corriger la résolution Maven de Spigot 1.8.8.
