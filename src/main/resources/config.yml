@@ -1,0 +1,65 @@
+# ============================================================
+#  SulvaLink — configuration
+#  Le bot Discord doit avoir API_SECRET renseigné dans son .env
+# ============================================================
+api:
+  # Adresse du bot. Même machine : http://127.0.0.1:3000  (3000 = API_PORT du .env du bot)
+  # Machine différente : http://IP_OU_DOMAINE_DU_BOT:3000 (ouvre ce port sur le pare-feu du bot)
+  url: "http://127.0.0.1:3000"
+  # DOIT être identique à API_SECRET dans le .env du bot
+  secret: "CHANGE_MOI"
+  timeout-seconds: 8
+
+push:
+  status-every-seconds: 30      # envoi du statut (en ligne, joueurs) au bot
+  profile-every-seconds: 300    # envoi des profils (grade, argent, temps de jeu) des joueurs en ligne
+
+discord-invite: "https://discord.gg/CHANGE_MOI"
+
+# Grades Roleplay : un seul est envoyé (le premier trouvé, du plus haut au plus bas).
+# Format  nom_du_groupe_luckperms: "Nom affiché (= nom du rôle Discord)"
+rp-ranks:
+  sulvanien: "Sulvanien"
+  royal: "Royal"
+  seigneur: "Seigneur"
+  duc: "Duc"
+  comte: "Comte"
+  baron: "Baron"
+  noble: "Noble"
+  chevalier: "Chevalier"
+  bourgeois: "Bourgeois"
+  marchand: "Marchand"
+  artisan: "Artisan"
+  citoyen: "Citoyen"
+
+# Grades communautaires : tous ceux que le joueur possède sont envoyés (ajoutés sur Discord, jamais retirés).
+community-ranks:
+  legende: "Légende"
+  vipplus: "VIP+"
+  vip: "VIP"
+  partenaire: "Partenaire"
+  veteran: "Vétéran"
+  beta: "Bêta-Testeur"
+
+# Placeholders PlaceholderAPI (optionnel). Laisse vide si tu n'as pas l'info.
+# Les nombres sont lus après suppression des espaces et des virgules.
+placeholders:
+  coins: "%vault_eco_balance%"
+  sulvacoins: ""      # ex : "%tonplugin_sulvacoins%"
+  tags: ""            # liste séparée par des virgules, ex : "%tonplugin_tags%"
+  jobs: ""            # liste séparée par des virgules
+
+events:
+  boss-kill:
+    enabled: true
+    # Types d'entités considérés comme des boss (noms Bukkit EntityType)
+    entities: [ENDER_DRAGON, WITHER, WARDEN, ELDER_GUARDIAN]
+
+messages:
+  prefix: "<#7B2FBE><bold>Sulvania</bold> <dark_gray>»</dark_gray> <gray>"
+  link-usage: "Utilisation : <white>/lier CODE</white>. Tape <#B57EDC>/lier</#B57EDC> sur notre Discord pour obtenir ton code."
+  link-success: "<green>✔ Ton compte est lié à Discord !</green> Tes grades seront synchronisés automatiquement."
+  link-invalid: "<red>Code invalide ou expiré.</red> Tape <white>/lier</white> sur Discord pour en obtenir un nouveau."
+  api-down: "<red>Le bot Discord est injoignable pour le moment, réessaie dans quelques minutes.</red>"
+  unlinked: "<red>Ton compte n'est pas lié.</red> Tape <white>/lier</white> sur Discord, puis <white>/lier CODE</white> ici."
+  no-permission: "<red>Tu n'as pas la permission.</red>"

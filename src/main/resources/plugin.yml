@@ -1,0 +1,27 @@
+name: SulvaLink
+version: '${project.version}'
+main: net.sulvania.link.SulvaLink
+api-version: '1.21'
+author: Sulvania
+description: Lien entre le serveur Minecraft Sulvania et le bot Discord.
+softdepend: [PlaceholderAPI, LuckPerms, Vault]
+
+commands:
+  discord:
+    description: Lier ton compte Discord et voir les infos
+    usage: /discord <lier CODE | soutien | aide>
+  lier:
+    description: Raccourci de /discord lier
+    usage: /lier <code>
+  soutien:
+    description: Voir tes points de soutien et tes récompenses
+    usage: /soutien
+  sulvalink:
+    description: Administration de SulvaLink
+    usage: /sulvalink <reload|push|test|vote>
+    permission: sulvalink.admin
+
+permissions:
+  sulvalink.admin:
+    description: Administrer SulvaLink
+    default: op
