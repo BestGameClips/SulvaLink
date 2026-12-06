@@ -11,7 +11,7 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.lang.reflect.Method;
 
-/** Envoie périodiquement le statut du serveur et les profils des joueurs au bot. */
+/** Envoie les profils Paper; le statut global est réservé au proxy BungeeCord. */
 public final class Pusher {
     private final SulvaLink plugin;
     private final Api api;
@@ -25,9 +25,11 @@ public final class Pusher {
 
     public void start() {
         stop();
-        long status = Math.max(5, plugin.getConfig().getLong("push.status-every-seconds", 30)) * 20L;
         long profile = Math.max(30, plugin.getConfig().getLong("push.profile-every-seconds", 300)) * 20L;
-        statusTask = Bukkit.getScheduler().runTaskTimer(plugin, this::pushStatus, 100L, status);
+        if (plugin.getConfig().getBoolean("push.status-enabled", false)) {
+            long status = Math.max(5, plugin.getConfig().getLong("push.status-every-seconds", 30)) * 20L;
+            statusTask = Bukkit.getScheduler().runTaskTimer(plugin, this::pushStatus, 100L, status);
+        }
         profileTask = Bukkit.getScheduler().runTaskTimer(plugin, this::pushProfiles, 200L, profile);
     }
 
@@ -51,6 +53,7 @@ public final class Pusher {
     }
 
     public void pushStatus() {
+        if (!plugin.getConfig().getBoolean("push.status-enabled", false)) return;
         api.post("/api/status", statusBody(true));
     }
 
@@ -62,8 +65,6 @@ public final class Pusher {
         JsonObject o = new JsonObject();
         o.addProperty("uuid", p.getUniqueId().toString());
         o.addProperty("name", p.getName());
-
-        // Grade RP (le plus haut trouvé) + grades communautaires (tous)
         String rank = firstRank(p, "rp-ranks");
         if (rank != null) o.addProperty("rank", rank);
         JsonArray extra = new JsonArray();
@@ -74,13 +75,11 @@ public final class Pusher {
             }
         }
         o.add("extra", extra);
-
         o.addProperty("coins", number(papi(p, "placeholders.coins")));
         o.addProperty("sulvacoins", number(papi(p, "placeholders.sulvacoins")));
         o.add("tags", list(papi(p, "placeholders.tags")));
         o.add("jobs", list(papi(p, "placeholders.jobs")));
         o.addProperty("playtime", playSeconds(p));
-
         api.post("/api/profile", o);
     }
 
@@ -93,27 +92,22 @@ public final class Pusher {
         return null;
     }
 
-    /** Résout un placeholder PlaceholderAPI par réflexion (aucune dépendance obligatoire). */
     private String papi(Player p, String configPath) {
         String text = plugin.getConfig().getString(configPath, "");
-        if (text == null || text.isBlank()) return null;
-        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") == null) return null;
+        if (text == null || text.isBlank() || Bukkit.getPluginManager().getPlugin("PlaceholderAPI") == null) return null;
         try {
             Class<?> clazz = Class.forName("me.clip.placeholderapi.PlaceholderAPI");
             Method m = clazz.getMethod("setPlaceholders", OfflinePlayer.class, String.class);
             return (String) m.invoke(null, p, text);
-        } catch (Throwable t) {
+        } catch (Throwable ignored) {
             return null;
         }
     }
 
     private static double number(String s) {
         if (s == null) return 0;
-        try {
-            return Double.parseDouble(s.replaceAll("[^0-9.\\-]", ""));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+        try { return Double.parseDouble(s.replaceAll("[^0-9.\\-]", "")); }
+        catch (NumberFormatException e) { return 0; }
     }
 
     private static JsonArray list(String s) {
@@ -127,13 +121,9 @@ public final class Pusher {
     }
 
     private static long playSeconds(Player p) {
-        // Le nom de la statistique varie selon les versions de Minecraft
         for (String name : new String[]{"PLAY_ONE_MINUTE", "PLAY_TIME"}) {
-            try {
-                return p.getStatistic(Statistic.valueOf(name)) / 20L;
-            } catch (Throwable ignored) {
-                // on essaie le nom suivant
-            }
+            try { return p.getStatistic(Statistic.valueOf(name)) / 20L; }
+            catch (Throwable ignored) { }
         }
         return 0;
     }

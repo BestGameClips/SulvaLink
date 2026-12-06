@@ -1,53 +1,30 @@
-# SulvaLink — plugin Paper pour le bot Discord Sulvania
+# SulvaLink — Paper + BungeeCord
 
-## Ce qu'il fait
-| En jeu | Effet |
-|---|---|
-| `/lier CODE` ou `/discord lier CODE` | Lie le compte MC au Discord (le code vient de `/lier` sur Discord) |
-| `/soutien` | Points de soutien, prochain palier, récompenses (données du bot) |
-| `/discord` | Aide + lien d'invitation |
-| `/sulvalink test` | Vérifie la connexion avec le bot |
-| `/sulvalink reload` / `push` | Recharge la config / force l'envoi |
-| `/sulvalink vote <pseudo> [service]` | À appeler depuis ton plugin de vote : +points de soutien |
+Cette branche contient le module Paper existant et la configuration pour fonctionner avec le module proxy.
 
-Automatique : statut du serveur envoyé toutes les 30 s (et « hors ligne » à l'arrêt), profil des joueurs
-(grade, argent, temps de jeu) toutes les 5 min + à la connexion, annonce Discord quand un boss est tué.
+## Installation réseau
 
-## 1. Compiler (une seule fois)
-- **Avec GitHub** : pousse ce dossier dans un dépôt, onglet *Actions* > *Build SulvaLink* > télécharge l'artefact `SulvaLink.jar`.
-- **En local** : JDK 21 + Maven, puis `mvn package` → `target/SulvaLink.jar`.
-- Version de l'API : propriété `paper.version` dans `pom.xml` (1.21.11 par défaut). Pour une version 26.x,
-  mets la version indiquée sur docs.papermc.io.
+1. Compile le module Paper à la racine avec JDK 21+ et Maven : `mvn clean package`.
+2. Installe `target/SulvaLink.jar` dans le dossier `plugins` du backend Paper.
+3. Compile séparément le module proxy depuis le dossier `bungee` de la branche `bungee` : `mvn -f bungee/pom.xml clean package`.
+4. Installe `bungee/target/SulvaLink-Bungee.jar` dans `plugins` de BungeeCord.
+5. Configure la même URL API et la même clé secrète dans les deux fichiers config.yml. Ne partage jamais la clé.
+6. Redémarre d'abord le proxy puis le backend.
 
-## 2. Installer
-1. Copie le jar dans `plugins/` du serveur, démarre une fois, puis arrête.
-2. Ouvre `plugins/SulvaLink/config.yml` : **`api.secret`** et **`api.url`** (voir ci-dessous).
-3. Redémarre, puis tape `/sulvalink test` : tu dois voir « ✔ Le bot répond ».
+## Répartition des tâches
 
-## 3. Les réglages à mettre
-Génère une clé secrète (n'importe quelle longue chaîne) :
-```
-node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
-```
+- BungeeCord : statut réseau global (joueurs connectés à tous les serveurs, liste et capacité).
+- Paper : liaison Discord, soutien, votes, profils, placeholders et événements de boss.
+- Sur Paper, `push.status-enabled: false` évite que le statut d'un backend écrase le compteur global du proxy.
 
-**`.env` du bot**
-```
-MC_IP=play.sulvania.net
-MC_VERSIONS=26.2 / 1.21.11
-API_SECRET=la_cle_generee
-API_PORT=3000
-```
-**`config.yml` du plugin**
-```
-api:
-  url: "http://127.0.0.1:3000"     # même machine. Sinon http://IP_DU_BOT:3000
-  secret: "la_cle_generee"         # IDENTIQUE à API_SECRET
-```
-Si le bot est sur une autre machine : ouvre le port `API_PORT` (TCP) uniquement pour l'IP du serveur Minecraft.
-L'API est en HTTP simple : ne l'expose pas à tout Internet.
+## Compatibilité
 
-## 4. Pour que les grades se synchronisent
-- Crée dans LuckPerms des groupes dont les noms correspondent à `rp-ranks` / `community-ranks` (ex : `chevalier`, `vip`, `vipplus`, `legende`).
-- Les rôles Discord doivent avoir le même nom affiché (Chevalier, VIP, VIP+, Légende…). `/admin` > « Créer les rôles manquants » les crée.
-- Argent / tags / métiers : PlaceholderAPI (+ Vault pour `%vault_eco_balance%`), placeholders à renseigner dans `config.yml`.
-- Votes : dans ton plugin de vote, ajoute la commande de récompense `sulvalink vote %player% %service%` (console).
+Le module Paper de cette branche compile avec l'API Paper 1.21.11 et Java 21. Il est destiné aux versions Paper récentes, dont le serveur de test 26.2 sous réserve de validation sur ton environnement.
+
+La compatibilité Spigot 1.8.8 et 1.7.x nécessite un adaptateur legacy séparé : le code actuel utilise MiniMessage et des API modernes, donc ne prétend pas les supporter.
+
+## Vérification
+
+- Paper : `/sulvalink test`, `/soutien`, `/discord`.
+- Proxy : `/sulvalink push`.
+- Vérifie les réponses HTTP et les logs des deux serveurs.
