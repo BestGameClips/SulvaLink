@@ -1,0 +1,4 @@
+name: SulvaLink
+main: net.sulvania.link.bungee.SulvaLinkBungee
+version: 2.0.0
+author: BestGameClips
