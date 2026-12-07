@@ -1,9 +1,15 @@
 name: Build SulvaLink
+
 on:
   push:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  build:
+  build-paper:
+    if: github.ref != 'refs/heads/bungee'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,8 +18,50 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B package
+      - name: Build Paper plugin
+        run: mvn -B package
       - uses: actions/upload-artifact@v4
         with:
-          name: SulvaLink
+          name: SulvaLink-Paper
           path: target/SulvaLink.jar
+          if-no-files-found: error
+
+  build-bungee:
+    if: github.ref == 'refs/heads/bungee'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build BungeeCord plugin
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if mvn -B -ntp -f bungee/pom.xml package; then
+              break
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
+      - name: Verify BungeeCord JAR
+        shell: bash
+        run: |
+          JAR="bungee/target/SulvaLink-Bungee.jar"
+          test -f "$JAR"
+          jar tf "$JAR" | grep -qx "bungee.yml"
+          jar tf "$JAR" | grep -qx "net/sulvania/link/bungee/SulvaLinkBungee.class"
+          if jar tf "$JAR" | grep -Eq '(^plugin.yml$|org/bukkit/plugin/java/JavaPlugin.class)'; then
+            echo "ERROR: Bukkit/Paper content detected in Bungee artifact."
+            exit 1
+          fi
+          echo "Verified BungeeCord artifact."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SulvaLink-Bungee
+          path: bungee/target/SulvaLink-Bungee.jar
+          if-no-files-found: error
