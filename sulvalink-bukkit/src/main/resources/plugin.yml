@@ -1,0 +1,12 @@
+name: SulvaLink
+version: 2.0.0
+main: net.sulvania.link.bukkit.SulvaLinkBukkit
+author: BestGameClips
+softdepend: [PlaceholderAPI, LuckPerms, Vault]
+commands:
+  discord: {description: Lier son compte Discord, usage: /discord <lier CODE|soutien|aide>}
+  lier: {description: Lier son compte Discord, usage: /lier <code>}
+  soutien: {description: Voir ses points de soutien, usage: /soutien}
+  sulvalink: {description: Administration SulvaLink, usage: /sulvalink <reload|push|test|vote>, permission: sulvalink.admin}
+permissions:
+  sulvalink.admin: {default: op}

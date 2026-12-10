@@ -1,0 +1,6 @@
+package net.sulvania.link.bukkit;
+import com.google.gson.JsonObject;import org.bukkit.entity.Player;import org.bukkit.event.*;import org.bukkit.event.entity.EntityDeathEvent;import org.bukkit.event.player.PlayerJoinEvent;import java.util.List;
+public final class BukkitEvents implements Listener{private final SulvaLinkBukkit p;BukkitEvents(SulvaLinkBukkit p){this.p=p;}
+ @EventHandler public void join(PlayerJoinEvent e){if(p.getConfig().getBoolean("push.profile-on-join",true))p.getServer().getScheduler().runTaskLater(p,()->{if(e.getPlayer().isOnline())p.pusher().pushProfile(e.getPlayer());},60L);}
+ @EventHandler public void boss(EntityDeathEvent e){if(!p.getConfig().getBoolean("events.boss-kill.enabled",true))return;Player k=e.getEntity().getKiller();if(k==null)return;List<String> types=p.getConfig().getStringList("events.boss-kill.entities");if(!types.contains(e.getEntityType().name()))return;JsonObject b=new JsonObject();b.addProperty("title","Boss vaincu !");b.addProperty("text",k.getName()+" a vaincu "+e.getEntityType().name()+".");p.api().post("/api/event",b);}
+}
